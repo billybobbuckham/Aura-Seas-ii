@@ -3,12 +3,14 @@ extends CanvasLayer
 var info_label: Label
 var message_label: Label
 var player: AuraPlayer
+var campaign: AuraCampaign
 var message_seconds: float = 0.0
 var refresh_seconds: float = 0.0
 
 
 func _ready() -> void:
 	player = get_parent().get_node("Player") as AuraPlayer
+	campaign = get_parent() as AuraCampaign
 	info_label = Label.new()
 	info_label.position = Vector2(18.0, 14.0)
 	info_label.add_theme_font_size_override("font_size", 18)
@@ -21,6 +23,7 @@ func _ready() -> void:
 	add_child(message_label)
 
 	player.status_message.connect(show_message)
+	campaign.player_message.connect(show_message)
 	AuraProgression.progress_changed.connect(_refresh)
 	_refresh()
 
@@ -41,10 +44,27 @@ func show_message(message: String) -> void:
 
 
 func _refresh() -> void:
-	if not is_instance_valid(info_label) or not is_instance_valid(player):
+	if (
+		not is_instance_valid(info_label)
+		or not is_instance_valid(player)
+		or not is_instance_valid(campaign)
+	):
 		return
+	var level_text: String = "LEVEL %d / %d" % [campaign.current_level, campaign.MAX_LEVEL]
+	var boss_data: Dictionary = BossRoster.at_level(campaign.current_level)
+	if not boss_data.is_empty():
+		level_text += " — BOSS: %s" % boss_data["name"]
+	if campaign.campaign_complete:
+		level_text = "CAMPAIGN COMPLETE"
 	info_label.text = (
-		"HP %d/%d    XP %d\n" % [player.health, player.max_health, AuraProgression.xp]
+		(
+			"%s\nHearts: %s    XP %d\n"
+			% [
+				level_text,
+				"♥".repeat(player.health) + "♡".repeat(player.max_health - player.health),
+				AuraProgression.xp,
+			]
+		)
 		+ (
 			"Vision AURA %d (U)    Shield AURA %d (I)    Silencing AURA %d (O)\n"
 			% [
@@ -53,5 +73,14 @@ func _refresh() -> void:
 				AuraProgression.levels["silencing"],
 			]
 		)
-		+ "Move A/D or arrows | Jump Space | Attack J | Silencing K | Read enemy E"
+		+ (
+			"Vision C (%ds) | Shield V (%ds, active %.1fs) | Silencing B (%ds)\n"
+			% [
+				ceili(player.vision_cooldown),
+				ceili(player.shield_cooldown),
+				player.shield_seconds,
+				ceili(player.silencing_cooldown),
+			]
+		)
+		+ "Move A/D or arrows | Jump Z | Attack X"
 	)

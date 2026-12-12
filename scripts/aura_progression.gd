@@ -41,8 +41,8 @@ func shield_attack_multiplier() -> float:
 	return 1.0 + levels["shield"] * 0.05
 
 
-func shield_damage_multiplier() -> float:
-	return maxf(0.4, 1.0 - levels["shield"] * 0.05)
+func shield_hits_per_activation() -> int:
+	return 1 + levels["shield"]
 
 
 func silencing_mental_points() -> int:

@@ -18,6 +18,19 @@ shape = SubResource("CapsuleShape2D_player")
 color = Color(0.26, 0.78, 0.92, 1)
 polygon = PackedVector2Array(-12, -22, 12, -22, 14, -10, 12, 22, -12, 22, -14, -10)
 
+[node name="ShieldHandsAura" type="Node2D" parent="."]
+visible = false
+
+[node name="LeftHandGlow" type="Polygon2D" parent="ShieldHandsAura"]
+position = Vector2(-18, -1)
+color = Color(0.45, 0.95, 1, 0.9)
+polygon = PackedVector2Array(-8, 0, -4, -10, 4, -10, 8, 0, 4, 10, -4, 10)
+
+[node name="RightHandGlow" type="Polygon2D" parent="ShieldHandsAura"]
+position = Vector2(18, -1)
+color = Color(0.45, 0.95, 1, 0.9)
+polygon = PackedVector2Array(-8, 0, -4, -10, 4, -10, 8, 0, 4, 10, -4, 10)
+
 [node name="Camera2D" type="Camera2D" parent="."]
 position = Vector2(0, -55)
 position_smoothing_enabled = true
