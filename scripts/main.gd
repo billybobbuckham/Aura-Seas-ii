@@ -142,14 +142,31 @@ var theme_motifs: Dictionary = {
 var current_level: int = 1
 var remaining_encounters: int = 0
 var campaign_complete: bool = false
+var tutorial_stage: int = 0
+var tutorial_auras_used: Dictionary = {
+	"vision": false,
+	"shield": false,
+	"silencing": false,
+}
+var exit_gate: Node2D
+var exit_label: Label
+var locked_message_cooldown: float = 0.0
 
 
 func _ready() -> void:
-	_start_level(current_level)
+	_build_exit_gate()
+	var player := get_node("Player") as AuraPlayer
+	player.aura_activated.connect(_on_player_aura_activated)
+	AuraProgression.progress_changed.connect(_refresh_exit_gate)
+	AuraProgression.aura_upgraded.connect(_on_aura_upgraded)
+	_start_tutorial(1)
 
 
 func _start_level(level: int) -> void:
+	_clear_encounters()
+	tutorial_stage = 0
 	current_level = level
+	get_node("Player").global_position = Vector2(160.0, 610.0)
 	_apply_level_theme(level)
 	var boss_data: Dictionary = BossRoster.at_level(level)
 	if not boss_data.is_empty():
@@ -175,6 +192,160 @@ func _start_level(level: int) -> void:
 			add_child(enemy)
 		player_message.emit("Level %d — defeat the raiders to advance." % level)
 	level_changed.emit(level, boss_data.get("name", ""))
+	_refresh_exit_gate()
+
+
+func _start_tutorial(stage: int) -> void:
+	_clear_encounters()
+	tutorial_stage = stage
+	get_node("Player").global_position = Vector2(160.0, 610.0)
+	_apply_tutorial_theme(stage)
+	if stage == 1:
+		player_message.emit(
+			"TRAINING 1/3 — Move with A/D, jump with Z, and reach the glowing exit."
+		)
+	elif stage == 2:
+		var dummy: AuraEnemy = ENEMY_SCENE.instantiate() as AuraEnemy
+		dummy.name = "Practice Raider"
+		dummy.difficulty_rank = 1
+		dummy.position = Vector2(510.0, 610.0)
+		dummy.defeated.connect(_on_encounter_defeated)
+		add_child(dummy)
+		remaining_encounters = 1
+		player_message.emit(
+			"TRAINING 2/3 — Use X to defeat the practice raider, then reach the exit."
+		)
+	else:
+		for aura in tutorial_auras_used:
+			tutorial_auras_used[aura] = false
+		var target: AuraEnemy = ENEMY_SCENE.instantiate() as AuraEnemy
+		target.name = "AURA Training Target"
+		target.difficulty_rank = 1
+		target.position = Vector2(510.0, 610.0)
+		target.defeated.connect(_on_encounter_defeated)
+		add_child(target)
+		remaining_encounters = 1
+		AuraProgression.add_xp(3000)
+		(
+			player_message
+			. emit(
+				"TRAINING 3/3 — Upgrade each AURA (U/I/O), use them (C/V/B), defeat the target, then exit."
+			)
+		)
+	_refresh_exit_gate()
+
+
+func _clear_encounters() -> void:
+	remaining_encounters = 0
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy):
+			enemy.queue_free()
+
+
+func _apply_tutorial_theme(stage: int) -> void:
+	var colors: Array[Color] = [
+		Color(0.035, 0.12, 0.17),
+		Color(0.12, 0.075, 0.12),
+		Color(0.025, 0.14, 0.16),
+	]
+	(get_node("Background") as Polygon2D).color = colors[stage - 1]
+	(get_node("Floor/Surface") as Polygon2D).color = colors[stage - 1].lightened(0.24)
+	(get_node("Platform/Surface") as Polygon2D).color = colors[stage - 1].lightened(0.4)
+
+
+func _build_exit_gate() -> void:
+	exit_gate = Node2D.new()
+	exit_gate.name = "LevelExit"
+	exit_gate.position = Vector2(1710.0, 610.0)
+	add_child(exit_gate)
+
+	var glow := Polygon2D.new()
+	glow.name = "ExitGlow"
+	glow.color = Color(0.25, 0.9, 0.82, 0.3)
+	glow.polygon = PackedVector2Array(
+		[
+			Vector2(-42, 46),
+			Vector2(-42, -44),
+			Vector2(-28, -62),
+			Vector2(28, -62),
+			Vector2(42, -44),
+			Vector2(42, 46),
+		]
+	)
+	exit_gate.add_child(glow)
+
+	var frame := Polygon2D.new()
+	frame.name = "ExitFrame"
+	frame.color = Color(0.42, 0.8, 0.78)
+	frame.polygon = PackedVector2Array(
+		[
+			Vector2(-34, 48),
+			Vector2(-34, -42),
+			Vector2(-23, -54),
+			Vector2(23, -54),
+			Vector2(34, -42),
+			Vector2(34, 48),
+			Vector2(23, 48),
+			Vector2(23, -36),
+			Vector2(17, -43),
+			Vector2(-17, -43),
+			Vector2(-23, -36),
+			Vector2(-23, 48),
+		]
+	)
+	exit_gate.add_child(frame)
+
+	var portal := Polygon2D.new()
+	portal.name = "Portal"
+	portal.color = Color(0.25, 0.78, 0.76, 0.55)
+	portal.polygon = PackedVector2Array(
+		[
+			Vector2(-20, 45),
+			Vector2(-20, -35),
+			Vector2(-14, -40),
+			Vector2(14, -40),
+			Vector2(20, -35),
+			Vector2(20, 45),
+		]
+	)
+	exit_gate.add_child(portal)
+
+	exit_label = Label.new()
+	exit_label.name = "ExitLabel"
+	exit_label.text = "EXIT"
+	exit_label.position = Vector2(-32, -82)
+	exit_label.add_theme_font_size_override("font_size", 18)
+	exit_label.add_theme_color_override("font_color", Color(0.65, 1.0, 0.9))
+	exit_gate.add_child(exit_label)
+
+
+func _refresh_exit_gate() -> void:
+	if not is_instance_valid(exit_gate):
+		return
+	var ready_to_exit: bool = _can_leave_stage()
+	exit_label.text = "EXIT" if ready_to_exit else "CLEAR AREA"
+	var portal := exit_gate.get_node("Portal") as Polygon2D
+	portal.color = (Color(0.25, 0.9, 0.82, 0.7) if ready_to_exit else Color(0.45, 0.35, 0.3, 0.65))
+
+
+func _can_leave_stage() -> bool:
+	if not get_tree().get_nodes_in_group("enemies").is_empty():
+		return false
+	if tutorial_stage == 3:
+		for aura in ["vision", "shield", "silencing"]:
+			if AuraProgression.levels[aura] < 1 or not tutorial_auras_used[aura]:
+				return false
+	return true
+
+
+func _on_player_aura_activated(aura: String) -> void:
+	if tutorial_stage == 3 and tutorial_auras_used.has(aura):
+		tutorial_auras_used[aura] = true
+		_refresh_exit_gate()
+
+
+func _on_aura_upgraded(_aura: String, _level: int) -> void:
+	_refresh_exit_gate()
 
 
 func _apply_level_theme(level: int) -> void:
@@ -207,14 +378,48 @@ func _apply_level_theme(level: int) -> void:
 
 func _on_encounter_defeated(xp_reward: int) -> void:
 	AuraProgression.add_xp(xp_reward)
-	remaining_encounters -= 1
-	if remaining_encounters <= 0:
-		call_deferred("_advance_level")
+	remaining_encounters = maxi(0, remaining_encounters - 1)
+	_refresh_exit_gate()
 
 
 func _advance_level() -> void:
+	if campaign_complete:
+		return
+	if tutorial_stage > 0:
+		if not _can_leave_stage():
+			player_message.emit("Defeat the enemies and complete the training before exiting.")
+			return
+		if tutorial_stage < 3:
+			_start_tutorial(tutorial_stage + 1)
+			return
+		tutorial_stage = 0
+		player_message.emit("AURA training complete. Your 150-level voyage begins!")
+		_start_level(1)
+		return
 	if current_level >= MAX_LEVEL:
 		campaign_complete = true
 		player_message.emit("Campaign complete! Julian Loki and the God of All Crown have fallen.")
 		return
 	_start_level(current_level + 1)
+
+
+func _process(_delta: float) -> void:
+	if campaign_complete:
+		return
+	locked_message_cooldown = maxf(0.0, locked_message_cooldown - _delta)
+	_refresh_exit_gate()
+	var player := get_node("Player") as AuraPlayer
+	if player.global_position.x >= exit_gate.global_position.x - 26.0:
+		if _can_leave_stage():
+			_advance_level()
+		elif locked_message_cooldown == 0.0:
+			locked_message_cooldown = 2.0
+			player_message.emit("The exit is sealed. " + _exit_requirement())
+
+
+func _exit_requirement() -> String:
+	if not get_tree().get_nodes_in_group("enemies").is_empty():
+		return "Defeat every enemy first."
+	if tutorial_stage == 3:
+		return "Upgrade and activate Vision, Shield, and Silencing AURA."
+	return "Reach the glowing exit."

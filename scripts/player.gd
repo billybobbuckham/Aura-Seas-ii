@@ -2,6 +2,7 @@ class_name AuraPlayer
 extends CharacterBody2D
 
 signal status_message(message: String)
+signal aura_activated(aura: String)
 
 const MOVE_SPEED: float = 220.0
 const JUMP_VELOCITY: float = -390.0
@@ -25,12 +26,19 @@ var slow_multiplier: float = 1.0
 var shield_seconds: float = 0.0
 var shield_hits_remaining: int = 0
 var shield_hands_aura: Node2D
+var character_sprite: Sprite2D
+var attack_slash: Polygon2D
+var facing: float = 1.0
+var animation_clock: float = 0.0
+var attack_animation_seconds: float = 0.0
 
 
 func _ready() -> void:
 	add_to_group("player")
 	shield_hands_aura = get_node("ShieldHandsAura") as Node2D
 	shield_hands_aura.visible = false
+	character_sprite = get_node("CharacterSprite") as Sprite2D
+	attack_slash = get_node("AttackSlash") as Polygon2D
 
 
 func _physics_process(delta: float) -> void:
@@ -40,6 +48,10 @@ func _physics_process(delta: float) -> void:
 	var left_pressed: bool = Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)
 	var right_pressed: bool = Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)
 	var direction: float = float(right_pressed) - float(left_pressed)
+	if direction != 0.0:
+		facing = signf(direction)
+		character_sprite.flip_h = facing < 0.0
+	animation_clock += delta
 	hit_invulnerability_seconds = maxf(0.0, hit_invulnerability_seconds - delta)
 	slow_seconds = maxf(0.0, slow_seconds - delta)
 	if slow_seconds == 0.0:
@@ -50,6 +62,10 @@ func _physics_process(delta: float) -> void:
 		shield_hands_aura.visible = false
 	velocity.x = move_toward(velocity.x, direction * MOVE_SPEED * slow_multiplier, 1600.0 * delta)
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+	attack_animation_seconds = maxf(0.0, attack_animation_seconds - delta)
+	if attack_animation_seconds == 0.0:
+		attack_slash.visible = false
+		_update_sprite_frame(direction)
 	vision_cooldown = maxf(0.0, vision_cooldown - delta)
 	shield_cooldown = maxf(0.0, shield_cooldown - delta)
 	silencing_cooldown = maxf(0.0, silencing_cooldown - delta)
@@ -84,6 +100,7 @@ func attack() -> void:
 	if attack_cooldown > 0.0:
 		return
 	attack_cooldown = 0.35
+	_play_attack_animation()
 	var enemy: AuraEnemy = _nearest_enemy(ATTACK_RANGE)
 	if enemy == null:
 		status_message.emit("Your strike found no target.")
@@ -94,6 +111,28 @@ func attack() -> void:
 		damage = roundi(damage * AuraProgression.shield_attack_multiplier())
 	enemy.take_damage(damage)
 	status_message.emit("Strike: %d damage." % damage)
+
+
+func _play_attack_animation() -> void:
+	attack_animation_seconds = 0.22
+	character_sprite.region_rect.position.x = 192.0
+	attack_slash.visible = true
+	attack_slash.position.x = 25.0 * facing
+	attack_slash.scale.x = facing
+	attack_slash.rotation = -0.75
+	var swing := create_tween()
+	swing.tween_property(attack_slash, "rotation", 0.75, 0.16)
+	swing.tween_callback(func() -> void: attack_slash.visible = false)
+
+
+func _update_sprite_frame(direction: float) -> void:
+	if attack_animation_seconds > 0.0:
+		character_sprite.region_rect.position.x = 192.0
+	elif absf(direction) > 0.0:
+		var run_frame: int = 1 + int(floori(animation_clock * 10.0) % 2)
+		character_sprite.region_rect.position.x = run_frame * 64.0
+	else:
+		character_sprite.region_rect.position.x = 0.0
 
 
 func use_shield_aura() -> void:
@@ -109,6 +148,7 @@ func use_shield_aura() -> void:
 	shield_cooldown = AURA_COOLDOWN
 	shield_hits_remaining = AuraProgression.shield_hits_per_activation()
 	shield_hands_aura.visible = true
+	aura_activated.emit("shield")
 	status_message.emit(
 		"Shield AURA active for 5 seconds; it can absorb %d hits." % shield_hits_remaining
 	)
@@ -131,6 +171,7 @@ func use_silencing_aura() -> void:
 	silencing_cooldown = AURA_COOLDOWN
 	var effect: String = AuraProgression.control_effect(enemy.mental_points)
 	var result: String = enemy.apply_silencing(effect, level)
+	aura_activated.emit("silencing")
 	status_message.emit(result)
 
 
@@ -144,6 +185,7 @@ func use_vision_aura() -> void:
 		return
 
 	vision_cooldown = AURA_COOLDOWN
+	aura_activated.emit("vision")
 	status_message.emit(enemy.stats_readout(AuraProgression.levels["vision"]))
 
 

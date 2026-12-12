@@ -54,6 +54,8 @@ func _refresh() -> void:
 	var level_text: String = (
 		"LEVEL %d / %d — %s" % [campaign.current_level, campaign.MAX_LEVEL, zone_theme["zone"]]
 	)
+	if campaign.tutorial_stage > 0:
+		level_text = "AURA TRAINING %d / 3" % campaign.tutorial_stage
 	var boss_data: Dictionary = BossRoster.at_level(campaign.current_level)
 	if not boss_data.is_empty():
 		level_text += " — BOSS: %s" % boss_data["name"]
@@ -87,4 +89,9 @@ func _refresh() -> void:
 			]
 		)
 		+ "Move A/D or arrows | Jump Z | Attack X"
+		+ (
+			"\nEXIT: " + campaign._exit_requirement()
+			if not campaign._can_leave_stage()
+			else "\nEXIT: travel to the glowing gate"
+		)
 	)

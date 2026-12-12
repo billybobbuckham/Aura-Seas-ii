@@ -11,6 +11,10 @@ func _ready() -> void:
 
 func _run_tests() -> void:
 	_check(
+		ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/menu.tscn",
+		"The main menu should be the project's startup scene."
+	)
+	_check(
 		BossRoster.theme_for_level(1)["zone"] == BossRoster.theme_for_level(10)["zone"],
 		"Levels 1–10 should share their first boss's region theme."
 	)
@@ -38,6 +42,10 @@ func _run_tests() -> void:
 	var player: AuraPlayer = load("res://scenes/player.tscn").instantiate() as AuraPlayer
 	add_child(player)
 	player.global_position = Vector2(1000.0, 0.0)
+	_check(
+		(player.get_node("CharacterSprite") as Sprite2D).texture.get_width() >= 256,
+		"Player should use the illustrated four-pose sprite sheet."
+	)
 
 	var boss_scene: PackedScene = load("res://scenes/boss.tscn")
 	var expected_levels: Array[int] = [
@@ -113,25 +121,67 @@ func _run_tests() -> void:
 		"Bosses are not scheduled at every tenth level."
 	)
 
+	var animation_enemy: AuraEnemy = ENEMY_SCENE.instantiate() as AuraEnemy
+	animation_enemy.position = player.position + Vector2(45.0, 0.0)
+	add_child(animation_enemy)
+	await get_tree().process_frame
+	player.attack_cooldown = 0.0
+	player.attack()
+	_check(
+		(
+			player.attack_slash.visible
+			and (player.get_node("CharacterSprite") as Sprite2D).region_rect.position.x == 192.0
+		),
+		"Basic attack should play its slash animation pose."
+	)
+	await get_tree().create_timer(0.3).timeout
+	_check(not player.attack_slash.visible, "Attack slash should finish its animation.")
+	animation_enemy.queue_free()
+	await get_tree().process_frame
+
 	var campaign: AuraCampaign = load("res://scenes/main.tscn").instantiate() as AuraCampaign
 	add_child(campaign)
 	await get_tree().process_frame
-	var level_one_enemies: Array[AuraEnemy] = []
-	for child in campaign.get_children():
-		if child is AuraEnemy and not child is AuraBoss:
-			level_one_enemies.append(child as AuraEnemy)
 	_check(
-		campaign.current_level == 1 and level_one_enemies.size() == 2,
-		"Campaign should start at level 1 with two enemies."
+		campaign.tutorial_stage == 1 and campaign.current_level == 1,
+		"Game should begin with a separate tutorial before campaign level 1."
 	)
-	for enemy in level_one_enemies:
-		enemy.take_damage(enemy.health)
+	campaign._advance_level()
+	_check(campaign.tutorial_stage == 2, "First tutorial exit should open tutorial stage 2.")
+	for training_enemy in get_tree().get_nodes_in_group("enemies"):
+		(training_enemy as AuraEnemy).take_damage((training_enemy as AuraEnemy).health)
 	await get_tree().process_frame
+	campaign._advance_level()
+	_check(campaign.tutorial_stage == 3, "Second tutorial exit should open tutorial stage 3.")
+	for aura_name in ["vision", "shield", "silencing"]:
+		AuraProgression.upgrade(aura_name)
+		campaign._on_player_aura_activated(aura_name)
+	for training_enemy in get_tree().get_nodes_in_group("enemies"):
+		(training_enemy as AuraEnemy).take_damage((training_enemy as AuraEnemy).health)
+	await get_tree().process_frame
+	campaign._advance_level()
+	_check(
+		campaign.tutorial_stage == 0 and campaign.current_level == 1,
+		"Completing three tutorial stages should start campaign level 1."
+	)
+	var first_stage_enemies: int = get_tree().get_nodes_in_group("enemies").size()
+	_check(first_stage_enemies == 2, "Campaign level 1 should start with its own enemies.")
+
+	var first_enemy: AuraEnemy = get_tree().get_nodes_in_group("enemies")[0] as AuraEnemy
+	first_enemy.take_damage(first_enemy.health)
 	await get_tree().process_frame
 	_check(
-		campaign.current_level == 2,
-		"Defeating all level enemies should advance the campaign exactly one level."
+		not campaign._can_leave_stage(),
+		"Campaign exit should remain locked until every enemy is defeated."
 	)
+	for remaining_enemy in get_tree().get_nodes_in_group("enemies"):
+		(remaining_enemy as AuraEnemy).take_damage((remaining_enemy as AuraEnemy).health)
+	await get_tree().process_frame
+	_check(
+		campaign._can_leave_stage(), "Campaign exit should unlock after all enemies are defeated."
+	)
+	campaign._advance_level()
+	_check(campaign.current_level == 2, "Using the open exit should advance one campaign level.")
 	campaign.queue_free()
 	await get_tree().process_frame
 

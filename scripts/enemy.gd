@@ -18,6 +18,8 @@ var status_name: String = ""
 var status_seconds: float = 0.0
 var attack_cooldown: float = 0.0
 var target: AuraPlayer
+var character_sprite: Sprite2D
+var animation_clock: float = 0.0
 
 
 func _ready() -> void:
@@ -26,12 +28,14 @@ func _ready() -> void:
 	health = max_health
 	mental_points = 100 * difficulty_rank
 	attack_damage = 8 * difficulty_rank
+	character_sprite = get_node("CharacterSprite") as Sprite2D
 	target = get_tree().get_first_node_in_group("player") as AuraPlayer
 
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y += GRAVITY * delta
+	animation_clock += delta
 
 	status_seconds = maxf(0.0, status_seconds - delta)
 	if status_seconds == 0.0:
@@ -52,18 +56,45 @@ func _physics_process(delta: float) -> void:
 			velocity.x = 0.0
 			if attack_cooldown == 0.0:
 				attack_cooldown = 1.2
+				_play_attack_animation()
 				target.take_damage(attack_damage)
 
 	move_and_slide()
+	_update_sprite_animation()
 
 
 func take_damage(amount: int) -> void:
 	if health <= 0:
 		return
 	health = maxi(0, health - maxi(0, amount))
+	if is_instance_valid(character_sprite):
+		character_sprite.modulate = Color(1.0, 0.58, 0.5)
+		var flash := create_tween()
+		flash.tween_property(character_sprite, "modulate", Color.WHITE, 0.18)
 	if health == 0:
 		defeated.emit(500 * difficulty_rank)
 		queue_free()
+
+
+func _update_sprite_animation() -> void:
+	if not is_instance_valid(character_sprite):
+		return
+	if absf(velocity.x) > 2.0:
+		character_sprite.flip_h = velocity.x < 0.0
+		character_sprite.region_rect.position.x = (
+			64.0 if int(floori(animation_clock * 8.0)) % 2 == 0 else 0.0
+		)
+	else:
+		character_sprite.region_rect.position.x = 0.0
+
+
+func _play_attack_animation() -> void:
+	if not is_instance_valid(character_sprite):
+		return
+	var attack_tween := create_tween()
+	attack_tween.tween_property(character_sprite, "rotation", -0.24, 0.08)
+	attack_tween.tween_property(character_sprite, "rotation", 0.16, 0.12)
+	attack_tween.tween_property(character_sprite, "rotation", 0.0, 0.1)
 
 
 func apply_silencing(effect: String, silencing_level: int) -> String:

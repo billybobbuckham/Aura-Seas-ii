@@ -14,9 +14,9 @@ A boss appears every ten levels, and each ten-level region uses its boss's theme
 
 ## Run
 
-Open this folder in Godot 4 and run `scenes/main.tscn` (also configured as the project main scene).
+Open this folder in Godot 4 and run `scenes/menu.tscn` (configured as the project main scene). Choose **Begin Voyage** to play three separate AURA training stages before the 150-level campaign.
 
-Defeat each level's enemies to advance automatically. The prototype uses a compact test arena for the full campaign loop; distinct level maps and boss art can be added as the world is built out.
+The tutorial teaches movement and jumping, basic attacks, then AURA upgrades and activation. Defeat each level's enemies, then travel to the glowing exit gate on the right to advance; enemies no longer advance the campaign automatically. Each ten-level region has boss-themed colors and background motifs.
 
 ## Play in a browser
 
@@ -30,6 +30,6 @@ The Web export is in `docs/`. To publish it with GitHub Pages, open this reposit
 - Activate Vision / Shield / Silencing AURA: **C / V / B**
 - Upgrade Vision / Shield / Silencing AURA: **U / I / O**
 
-Each AURA activation has a 10-second cooldown. Vision reads enemy stats, Shield creates a visible hand aura for five seconds (boosting attacks and absorbing hits), and Silencing applies control effects based on Mental Points. The player has five hearts; each unblocked enemy or projectile hit removes one heart.
+Each AURA activation has a 10-second cooldown. Vision reads enemy stats, Shield creates a visible hand aura for five seconds (boosting attacks and absorbing hits), and Silencing applies control effects based on Mental Points. The player has five hearts; each unblocked enemy or projectile hit removes one heart. Original vector character sprites and animated attack poses are in `assets/`.
 
-The sample uses simple geometric shapes so the mechanics can be tested before adding original art, sound, and level content.
+The player and raiders use original vector sprite sheets with running and attack poses. The gameplay still uses a compact side-scrolling test arena, with boss-themed palettes and a visible exit gate on each stage.

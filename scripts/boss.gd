@@ -63,6 +63,7 @@ func _ready() -> void:
 	special_cooldown = 2.5
 	boss_shield_damage_multiplier = 0.35 if boss_id == "dreadklaus" else 0.5
 	body_visual = get_node_or_null("Body") as Polygon2D
+	character_sprite = get_node_or_null("CharacterSprite") as Sprite2D
 	crown_visual = get_node_or_null("Crown") as Polygon2D
 	if crown_visual != null:
 		crown_visual.visible = boss_id == "julian_loki"
@@ -224,7 +225,10 @@ func _spawn_illusions() -> void:
 func _begin_raptor_form() -> void:
 	raptor_seconds = 10.0
 	movement_speed_multiplier = 1.8
+	if character_sprite != null:
+		character_sprite.visible = false
 	if body_visual != null:
+		body_visual.visible = true
 		body_visual.polygon = RAPTOR_POLYGON
 		body_visual.color = _boss_color()
 	target.status_message.emit("MF DINO transforms into a raptor for 10 seconds!")
@@ -242,7 +246,9 @@ func _update_raptor_state() -> void:
 		movement_speed_multiplier = 1.0
 		if body_visual != null:
 			body_visual.polygon = HUMANOID_POLYGON
-			body_visual.color = _boss_color()
+			body_visual.visible = false
+		if character_sprite != null:
+			character_sprite.visible = true
 
 
 func _use_dragon_crown_attack() -> void:
@@ -257,8 +263,10 @@ func _use_dragon_crown_attack() -> void:
 
 
 func _update_boss_visual() -> void:
-	if body_visual != null:
-		body_visual.color = Color(0.55, 0.82, 1.0) if boss_shield_seconds > 0.0 else _boss_color()
+	if character_sprite != null:
+		character_sprite.modulate = (
+			Color(0.55, 0.82, 1.0) if boss_shield_seconds > 0.0 else _boss_color()
+		)
 
 
 func _boss_color() -> Color:
