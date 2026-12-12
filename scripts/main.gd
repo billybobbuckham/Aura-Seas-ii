@@ -215,6 +215,6 @@ func _on_encounter_defeated(xp_reward: int) -> void:
 func _advance_level() -> void:
 	if current_level >= MAX_LEVEL:
 		campaign_complete = true
-		player_message.emit("Campaign complete! The Last Tide has fallen.")
+		player_message.emit("Campaign complete! Julian Loki and the God of All Crown have fallen.")
 		return
 	_start_level(current_level + 1)

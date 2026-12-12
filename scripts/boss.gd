@@ -93,6 +93,8 @@ func _physics_process(delta: float) -> void:
 
 
 func take_damage(amount: int) -> void:
+	if health <= 0:
+		return
 	var final_damage: int = maxi(0, amount)
 	if boss_shield_seconds > 0.0:
 		final_damage = maxi(1, roundi(final_damage * boss_shield_damage_multiplier))

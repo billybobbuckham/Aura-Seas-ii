@@ -14,6 +14,7 @@ const SHIELD_DURATION: float = 5.0
 
 var health: int = 5
 var max_health: int = 5
+var hit_invulnerability_seconds: float = 0.0
 var attack_damage: int = 20
 var attack_cooldown: float = 0.0
 var vision_cooldown: float = 0.0
@@ -39,6 +40,7 @@ func _physics_process(delta: float) -> void:
 	var left_pressed: bool = Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)
 	var right_pressed: bool = Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)
 	var direction: float = float(right_pressed) - float(left_pressed)
+	hit_invulnerability_seconds = maxf(0.0, hit_invulnerability_seconds - delta)
 	slow_seconds = maxf(0.0, slow_seconds - delta)
 	if slow_seconds == 0.0:
 		slow_multiplier = 1.0
@@ -161,18 +163,21 @@ func upgrade_aura(aura: String) -> void:
 
 
 func take_damage(amount: int) -> void:
-	if amount <= 0:
+	if amount <= 0 or hit_invulnerability_seconds > 0.0:
 		return
 	if shield_seconds > 0.0 and shield_hits_remaining > 0:
 		shield_hits_remaining -= 1
+		hit_invulnerability_seconds = 0.75
 		status_message.emit(
 			"Shield AURA absorbed the hit. %d shield blocks remain." % shield_hits_remaining
 		)
 		return
 
+	hit_invulnerability_seconds = 0.75
 	health = maxi(0, health - 1)
 	if health == 0:
 		health = max_health
+		hit_invulnerability_seconds = 0.0
 		global_position = Vector2(160.0, 610.0)
 		velocity = Vector2.ZERO
 		status_message.emit("All five hearts lost! You returned to the starting point.")

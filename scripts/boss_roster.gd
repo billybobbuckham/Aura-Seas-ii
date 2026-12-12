@@ -69,7 +69,7 @@ const BOSSES: Dictionary = {
 	{
 		"id": "last_tide",
 		"name": "The Maw of the Last Tide",
-		"title": "Final Sovereign of the Deep",
+		"title": "Sovereign of the Deep",
 		"mechanic": "last_tide",
 	},
 	110:

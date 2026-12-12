@@ -58,6 +58,8 @@ func _physics_process(delta: float) -> void:
 
 
 func take_damage(amount: int) -> void:
+	if health <= 0:
+		return
 	health = maxi(0, health - maxi(0, amount))
 	if health == 0:
 		defeated.emit(500 * difficulty_rank)
