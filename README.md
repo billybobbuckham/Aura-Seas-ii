@@ -1,6 +1,6 @@
 # aura Seas ii
 
-A small Godot 4 prototype for an original 2D pirate-fantasy Metroidvania. It includes player movement, a 100-level campaign, ten scheduled bosses, and the three AURA paths:
+A small Godot 4 prototype for an original 2D pirate-fantasy Metroidvania. It includes player movement, a 150-level campaign, fifteen scheduled bosses, and the three AURA paths:
 
 - **Vision AURA** reveals more enemy information at levels 1, 2, 3, and 4.
 - **Shield AURA** boosts attack damage while active and absorbs one hit per level for five seconds.
@@ -10,7 +10,7 @@ Each AURA upgrade costs `1,000 × (current level + 1)` XP. Defeating enemies awa
 
 ## Boss campaign
 
-A boss appears every ten levels. Levels 10–60 introduce original sea-raiders and oceanic threats; the final stretch is Hard Light Master (70), Rust God (80), Clock King (90), and the separate final boss, The Maw of the Last Tide (100). Rust God slows the player and launches a spread of spike-like rust blasts. Clock King slows movement and fires clock shards; Hard Light Master attacks with piercing light lances. Boss Mental Points and health scale with their campaign level.
+A boss appears every ten levels, and each ten-level region uses its boss's theme, colors, and background motif. The original sea-raiders and oceanic threats lead into Hard Light Master (70), Rust God (80), Clock King (90), and The Maw of the Last Tide (100). Your five final bosses arrive at levels 110–150: Captain DreadKlaus uses a hook and advanced Shield AURA; Mysterioso Von Hope has no AURA and attacks with illusions; MF DINO becomes a fast raptor for ten seconds; KunoKuri Plasma masters all three AURAs; Julian Loki wields dragon powers and the God of All Crown. Their health and Mental Points scale with campaign level, and the boss test scene checks their core mechanics.
 
 ## Run
 

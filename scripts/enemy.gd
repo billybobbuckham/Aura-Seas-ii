@@ -13,6 +13,7 @@ var max_health: int
 var health: int
 var mental_points: int
 var attack_damage: int
+var movement_speed_multiplier: float = 1.0
 var status_name: String = ""
 var status_seconds: float = 0.0
 var attack_cooldown: float = 0.0
@@ -46,7 +47,7 @@ func _physics_process(delta: float) -> void:
 		if distance > ATTACK_RANGE:
 			var direction: float = signf(target.global_position.x - global_position.x)
 			var speed_factor: float = 0.5 if status_name == "slow" else 1.0
-			velocity.x = direction * MOVE_SPEED * speed_factor
+			velocity.x = direction * MOVE_SPEED * speed_factor * movement_speed_multiplier
 		else:
 			velocity.x = 0.0
 			if attack_cooldown == 0.0:

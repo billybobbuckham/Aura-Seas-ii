@@ -50,7 +50,10 @@ func _refresh() -> void:
 		or not is_instance_valid(campaign)
 	):
 		return
-	var level_text: String = "LEVEL %d / %d" % [campaign.current_level, campaign.MAX_LEVEL]
+	var zone_theme: Dictionary = BossRoster.theme_for_level(campaign.current_level)
+	var level_text: String = (
+		"LEVEL %d / %d — %s" % [campaign.current_level, campaign.MAX_LEVEL, zone_theme["zone"]]
+	)
 	var boss_data: Dictionary = BossRoster.at_level(campaign.current_level)
 	if not boss_data.is_empty():
 		level_text += " — BOSS: %s" % boss_data["name"]

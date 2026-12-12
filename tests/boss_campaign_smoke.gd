@@ -8,12 +8,27 @@ func _ready() -> void:
 
 
 func _run_tests() -> void:
+	_check(
+		BossRoster.theme_for_level(1)["zone"] == BossRoster.theme_for_level(10)["zone"],
+		"Levels 1–10 should share their first boss's region theme."
+	)
+	_check(
+		BossRoster.theme_for_level(10)["zone"] != BossRoster.theme_for_level(11)["zone"],
+		"Each ten-level region should use its own boss theme."
+	)
+	_check(
+		BossRoster.theme_for_level(150)["zone"] == "God of All Crown Summit",
+		"The final ten levels should use Julian Loki's region theme."
+	)
+
 	var player: AuraPlayer = load("res://scenes/player.tscn").instantiate() as AuraPlayer
 	add_child(player)
 	player.global_position = Vector2(1000.0, 0.0)
 
 	var boss_scene: PackedScene = load("res://scenes/boss.tscn")
-	var expected_levels: Array[int] = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+	var expected_levels: Array[int] = [
+		10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150
+	]
 	for level in expected_levels:
 		var data: Dictionary = BossRoster.at_level(level)
 		_check(not data.is_empty(), "Missing scheduled boss at level %d." % level)
@@ -40,6 +55,41 @@ func _run_tests() -> void:
 				if child is BossProjectile and child.projectile_kind == "rust_spike":
 					spike_count += 1
 			_check(spike_count == 5, "Rust God should launch five spike blasts.")
+		elif level == 110:
+			boss._use_special()
+			_check(
+				boss.boss_shield_seconds > 0.0 and boss.scale.x > 1.5,
+				"Captain DreadKlaus should be large and activate advanced Shield AURA."
+			)
+			_check(_projectile_count("hook") == 3, "DreadKlaus should fire hook projectiles.")
+		elif level == 120:
+			boss._use_special()
+			_check(boss.aura_mastery == "none", "Mysterioso should have no AURA.")
+			_check(_projectile_count("illusion") == 5, "Mysterioso should attack with illusions.")
+		elif level == 130:
+			boss._use_special()
+			_check(
+				boss.raptor_seconds == 10.0 and boss.movement_speed_multiplier == 1.8,
+				"MF DINO should transform into a raptor for ten seconds."
+			)
+		elif level == 140:
+			boss._use_special()
+			_check(
+				boss.boss_shield_seconds > 0.0 and player.slow_seconds > 0.0,
+				"KunoKuri Plasma should use Shield and Silencing AURA."
+			)
+			_check(
+				_projectile_count("light_lance") == 5,
+				"KunoKuri Plasma should use Vision AURA to aim a lance volley."
+			)
+		elif level == 150:
+			boss._use_special()
+			_check(
+				boss.crown_visual.visible, "Julian Loki should appear with the God of All Crown."
+			)
+			_check(
+				_projectile_count("dragon_flame") == 6, "Julian Loki should attack with dragonfire."
+			)
 
 		boss.queue_free()
 		await get_tree().process_frame
@@ -95,3 +145,11 @@ func _check(condition: bool, message: String) -> void:
 	if not condition:
 		test_failed = true
 		push_error(message)
+
+
+func _projectile_count(kind: String) -> int:
+	var count: int = 0
+	for child in get_children():
+		if child is BossProjectile and child.projectile_kind == kind:
+			count += 1
+	return count
