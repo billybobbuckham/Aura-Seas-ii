@@ -61,10 +61,11 @@ func _refresh() -> void:
 		level_text = "CAMPAIGN COMPLETE"
 	info_label.text = (
 		(
-			"%s\nHearts: %s    XP %d\n"
+			"%s\nHearts: %d / %d    XP %d\n"
 			% [
 				level_text,
-				"♥".repeat(player.health) + "♡".repeat(player.max_health - player.health),
+				player.health,
+				player.max_health,
 				AuraProgression.xp,
 			]
 		)

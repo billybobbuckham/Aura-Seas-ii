@@ -18,6 +18,10 @@ Open this folder in Godot 4 and run `scenes/main.tscn` (also configured as the p
 
 Defeat each level's enemies to advance automatically. The prototype uses a compact test arena for the full campaign loop; distinct level maps and boss art can be added as the world is built out.
 
+## Play in a browser
+
+The Web export is in `docs/`. To publish it with GitHub Pages, open this repository's **Settings → Pages**, choose **Deploy from a branch**, select branch `main` and folder `/docs`, then save. Once Pages finishes deploying, open `https://billybobbuckham.github.io/Aura-Seas-ii/`.
+
 ## Controls
 
 - Move: **A/D** or arrow keys

@@ -847,7 +847,7 @@ func _refresh_hud() -> void:
 	if campaign_complete:
 		level_text = "CAMPAIGN COMPLETE"
 	hud.text = (
-		"%s\nHearts: %s    XP: %d\n" % [level_text, "♥".repeat(hearts) + "♡".repeat(5 - hearts), xp]
+		"%s\nHearts: %d / 5    XP: %d\n" % [level_text, hearts, xp]
 		+ (
 			"AURAs: Vision %d (U) | Shield %d (I) | Silencing %d (O)\n"
 			% [aura_levels["vision"], aura_levels["shield"], aura_levels["silencing"]]
